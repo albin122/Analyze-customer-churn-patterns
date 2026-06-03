@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ChurnInsight | Customer Churn Analytics Dashboard</title>
+  <meta name="description" content="State-of-the-art interactive customer churn analysis and prediction platform. Secure, private, and powered by client-side analytics.">
+  
+  <!-- Premium Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- CSS Stylesheet -->
+  <link rel="stylesheet" href="styles.css">
+  
+  <!-- Chart.js and Lucide Icons via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="light-theme">
+
+  <!-- Main App Layout -->
+  <div class="app-container">
+    
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-logo">
+          <i data-lucide="activity" class="logo-icon"></i>
+        </div>
+        <div class="brand-text">
+          <h2>Churn<span>Insight</span></h2>
+          <p>Predictive Analytics</p>
+        </div>
+      </div>
+      
+      <nav class="sidebar-menu">
+        <a href="#dashboard" class="menu-item active" id="nav-dashboard">
+          <i data-lucide="layout-dashboard"></i>
+          <span>Dashboard</span>
+        </a>
+        <a href="#directory" class="menu-item" id="nav-directory">
+          <i data-lucide="users"></i>
+          <span>Customer Directory</span>
+        </a>
+        <a href="#simulator" class="menu-item" id="nav-simulator">
+          <i data-lucide="gauge"></i>
+          <span>Risk Simulator</span>
+        </a>
+        <a href="#insights" class="menu-item" id="nav-insights">
+          <i data-lucide="lightbulb"></i>
+          <span>Retention Insights</span>
+        </a>
+      </nav>
+      
+      <div class="sidebar-divider"></div>
+      
+      <!-- Dataset Controller Inside Sidebar -->
+      <div class="sidebar-section">
+        <h3>Dataset Control</h3>
+        <div class="dataset-switcher">
+          <label for="dataset-select">Active Sector</label>
+          <div class="select-wrapper">
+            <select id="dataset-select">
+              <option value="saas">SaaS Analytics</option>
+              <option value="telecom">Telecom Network</option>
+              <option value="banking">Banking & Retail</option>
+              <option value="custom" disabled id="custom-option">Custom Upload</option>
+            </select>
+            <i data-lucide="chevron-down" class="select-arrow"></i>
+          </div>
+        </div>
+        
+        <div class="csv-upload-btn-container">
+          <button class="btn btn-secondary btn-full btn-icon-left" id="upload-trigger-btn">
+            <i data-lucide="upload-cloud"></i>
+            <span>Upload Custom CSV</span>
+          </button>
+          <input type="file" id="csv-file-input" accept=".csv" style="display: none;">
+        </div>
+      </div>
+      
+      <!-- Saved Cohorts Section -->
+      <div class="sidebar-section" style="margin-top: 16px;">
+        <h3>Saved Cohorts</h3>
+        <div class="saved-cohorts-container" id="saved-cohorts-list" style="display: flex; flex-direction: column; gap: 4px; padding-left: 2px;">
+          <span class="text-muted text-small" style="padding: 4px 8px;">No saved cohorts.</span>
+        </div>
+        <button class="btn btn-text btn-icon-left btn-full" id="save-current-cohort-btn" style="font-size: 0.8rem; margin-top: 8px; justify-content: flex-start; padding: 6px 8px; display: none;">
+          <i data-lucide="plus-circle" style="width: 14px; height: 14px;"></i> Save Filters
+        </button>
+      </div>
+      
+      <!-- App Footer / Theme Switcher -->
+      <div class="sidebar-footer">
+        <button class="theme-toggle" id="theme-toggle-btn" aria-label="Toggle Light/Dark Theme">
+          <div class="toggle-track">
+            <div class="toggle-thumb">
+              <i data-lucide="moon" class="thumb-icon-dark"></i>
+              <i data-lucide="sun" class="thumb-icon-light"></i>
+            </div>
+          </div>
+          <span class="toggle-label">Light Mode</span>
+        </button>
+      </div>
+    </aside>
+    
+    <!-- Main Content Container -->
+    <main class="main-content">
+      
+      <!-- Top Header Bar -->
+      <header class="main-header">
+        <div class="header-left">
+          <button class="mobile-sidebar-toggle" id="mobile-sidebar-toggle-btn">
+            <i data-lucide="menu"></i>
+          </button>
+          <div class="header-title">
+            <h1 id="view-title">Executive Dashboard</h1>
+            <p id="view-subtitle" class="text-muted">High-level churn patterns and operations health.</p>
+          </div>
+        </div>
+        
+        <div class="header-right">
+          <button class="btn btn-outline btn-icon-left" id="export-report-btn" style="margin-right: 8px;">
+            <i data-lucide="file-text"></i> Export PDF Report
+          </button>
+          <div class="header-status-badge" id="data-status-badge">
+            <span class="status-indicator live"></span>
+            <span id="active-dataset-name">SaaS Dataset</span>
+            <span class="status-count text-muted" id="active-dataset-count">(500 Records)</span>
+          </div>
+        </div>
+      </header>
+      
+      <!-- Panel Views Container -->
+      <div class="view-panel-container">
+        
+        <!-- ======================================= -->
+        <!-- DASHBOARD VIEW -->
+        <!-- ======================================= -->
+        <section id="panel-dashboard" class="view-panel active">
+          
+          <!-- Key Performance Cards Grid -->
+          <div class="kpi-grid">
+            <div class="card kpi-card border-left-primary">
+              <div class="kpi-content">
+                <p class="kpi-label">Active Customers</p>
+                <h3 class="kpi-value animate-count" id="kpi-active-customers">0</h3>
+                <div class="kpi-footer">
+                  <span class="trend-positive"><i data-lucide="arrow-up-right"></i> +4.2%</span>
+                  <span class="text-muted text-small">vs last month</span>
+                </div>
+              </div>
+              <div class="kpi-icon-wrapper primary">
+                <i data-lucide="users-2"></i>
+              </div>
+            </div>
+            
+            <div class="card kpi-card border-left-danger">
+              <div class="kpi-content">
+                <p class="kpi-label">Churn Rate</p>
+                <h3 class="kpi-value animate-count" id="kpi-churn-rate">0.0%</h3>
+                <div class="kpi-footer">
+                  <span class="trend-negative"><i data-lucide="arrow-up-right"></i> +1.8%</span>
+                  <span class="text-muted text-small">industry avg: 5.0%</span>
+                </div>
+              </div>
+              <div class="kpi-icon-wrapper danger">
+                <i data-lucide="user-x"></i>
+              </div>
+            </div>
+            
+            <div class="card kpi-card border-left-warning">
+              <div class="kpi-content">
+                <p class="kpi-label">At-Risk Revenue (MRR)</p>
+                <h3 class="kpi-value animate-count" id="kpi-mrr-leakage">$0</h3>
+                <div class="kpi-footer">
+                  <span class="trend-warning"><i data-lucide="alert-triangle"></i> Action Needed</span>
+                  <span class="text-muted text-small">high probability risk</span>
+                </div>
+              </div>
+              <div class="kpi-icon-wrapper warning">
+                <i data-lucide="trending-down"></i>
+              </div>
+            </div>
+            
+            <div class="card kpi-card border-left-success">
+              <div class="kpi-content">
+                <p class="kpi-label">Average Tenure</p>
+                <h3 class="kpi-value animate-count" id="kpi-avg-tenure">0.0 mo</h3>
+                <div class="kpi-footer">
+                  <span class="trend-positive"><i data-lucide="trending-up"></i> Improved</span>
+                  <span class="text-muted text-small">customer lifetime value</span>
+                </div>
+              </div>
+              <div class="kpi-icon-wrapper success">
+                <i data-lucide="calendar"></i>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Charts Section Grid -->
+          <div class="dashboard-grid">
+            
+            <div class="card chart-card span-8">
+              <div class="card-header">
+                <div>
+                  <h4>Churn Distribution by Account Age</h4>
+                  <p class="text-muted">Tenure breakdown of active vs. churned customers.</p>
+                </div>
+                <div class="card-header-actions">
+                  <span class="legend-dot active">Active</span>
+                  <span class="legend-dot churned">Churned</span>
+                </div>
+              </div>
+              <div class="chart-container">
+                <canvas id="chart-tenure-churn"></canvas>
+              </div>
+            </div>
+            
+            <div class="card chart-card span-4">
+              <div class="card-header">
+                <div>
+                  <h4>Contract Vulnerability</h4>
+                  <p class="text-muted">Churn rates normalized across agreements.</p>
+                </div>
+              </div>
+              <div class="chart-container flex-center">
+                <canvas id="chart-contract-churn"></canvas>
+              </div>
+            </div>
+            
+            <div class="card chart-card span-6">
+              <div class="card-header">
+                <div>
+                  <h4>Service Tickets & Churn Correlation</h4>
+                  <p class="text-muted">How customer support interactions trigger churn rates.</p>
+                </div>
+              </div>
+              <div class="chart-container">
+                <canvas id="chart-support-churn"></canvas>
+              </div>
+            </div>
+            
+            <div class="card chart-card span-6">
+              <div class="card-header">
+                <div>
+                  <h4>Charges & Value Analysis</h4>
+                  <p class="text-muted">Distribution of monthly fees relative to churn risk.</p>
+                </div>
+              </div>
+              <div class="chart-container">
+                <canvas id="chart-charges-churn"></canvas>
+              </div>
+            </div>
+            
+            <!-- Churn Correlation Matrix Section -->
+            <div class="card chart-card span-12">
+              <div class="card-header border-bottom" style="margin-bottom: 12px; padding-bottom: 8px;">
+                <div>
+                  <h4>Churn Correlation Grid Matrix</h4>
+                  <p class="text-muted">Calculates Pearson correlation coefficients. Green represents strong negative correlation (retention drivers), Red represents strong positive correlation (churn drivers).</p>
+                </div>
+              </div>
+              <div class="correlation-grid-wrapper" style="overflow-x: auto; padding: 4px 0;">
+                <div class="correlation-matrix-grid" id="correlation-matrix" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; min-width: 500px;">
+                  <!-- Dynamically populated correlation cells -->
+                </div>
+              </div>
+            </div>
+            
+            <!-- Cohort Retention Heatmap Section -->
+            <div class="card cohort-card span-12">
+              <div class="card-header">
+                <div>
+                  <h4>Cohort Retention Heatmap Matrix</h4>
+                  <p class="text-muted">Percentage of active accounts remaining over time by sign-up cohort month.</p>
+                </div>
+              </div>
+              <div class="cohort-table-wrapper">
+                <table class="cohort-table" id="cohort-heatmap-table">
+                  <thead>
+                    <tr>
+                      <th>Cohort Start</th>
+                      <th>Customers</th>
+                      <th>Month 0</th>
+                      <th>Month 3</th>
+                      <th>Month 6</th>
+                      <th>Month 12</th>
+                      <th>Month 18</th>
+                      <th>Month 24</th>
+                      <th>Month 36</th>
+                    </tr>
+                  </thead>
+                  <tbody id="cohort-heatmap-body">
+                    <!-- Dynamic Rows populated in JS -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            
+          </div>
+          
+        </section>
+        
+        <!-- ======================================= -->
+        <!-- CUSTOMER DIRECTORY VIEW -->
+        <!-- ======================================= -->
+        <section id="panel-directory" class="view-panel">
+          
+          <div class="card filter-card">
+            <div class="filter-row">
+              <div class="filter-item search-input-wrapper">
+                <label for="search-input">Search Customers</label>
+                <div class="input-with-icon">
+                  <i data-lucide="search"></i>
+                  <input type="text" id="search-input" placeholder="Search by name, ID, segment...">
+                </div>
+              </div>
+              
+              <div class="filter-item">
+                <label for="filter-risk">Risk Category</label>
+                <div class="select-wrapper">
+                  <select id="filter-risk">
+                    <option value="all">All Risks</option>
+                    <option value="high">High Risk (>60%)</option>
+                    <option value="medium">Medium Risk (30%-60%)</option>
+                    <option value="low">Low Risk (<30%)</option>
+                  </select>
+                  <i data-lucide="chevron-down" class="select-arrow"></i>
+                </div>
+              </div>
+              
+              <div class="filter-item">
+                <label for="filter-churn">Churn Status</label>
+                <div class="select-wrapper">
+                  <select id="filter-churn">
+                    <option value="all">All Statuses</option>
+                    <option value="no">Active Only</option>
+                    <option value="yes">Churned Only</option>
+                  </select>
+                  <i data-lucide="chevron-down" class="select-arrow"></i>
+                </div>
+              </div>
+              
+              <div class="filter-item">
+                <label for="filter-contract">Contract</label>
+                <div class="select-wrapper">
+                  <select id="filter-contract">
+                    <option value="all">All Contracts</option>
+                    <option value="Month-to-month">Month-to-Month</option>
+                    <option value="One year">One Year</option>
+                    <option value="Two year">Two Years</option>
+                  </select>
+                  <i data-lucide="chevron-down" class="select-arrow"></i>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Customers Table -->
+          <div class="card table-card">
+            <div class="table-header-info">
+              <span id="filtered-count-text" class="text-muted">Showing 500 of 500 customers</span>
+              <button class="btn btn-text btn-icon-left" id="clear-filters-btn" style="display: none;">
+                <i data-lucide="x"></i> Clear Filters
+              </button>
+            </div>
+            
+            <div class="table-responsive">
+              <table class="directory-table" id="directory-table">
+                <thead>
+                  <tr>
+                    <th style="width: 40px; padding: 16px 12px 16px 24px;"><input type="checkbox" id="select-all-customers" style="width: 16px; height: 16px; cursor: pointer; accent-color: var(--primary);"></th>
+                    <th>Customer ID</th>
+                    <th>Name</th>
+                    <th>Sector / Details</th>
+                    <th>Tenure</th>
+                    <th>Contract</th>
+                    <th>Support Tickets</th>
+                    <th>Monthly Charges</th>
+                    <th>Churn Risk</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="directory-table-body">
+                  <!-- JS generated rows -->
+                </tbody>
+              </table>
+            </div>
+            
+            <!-- Pagination Controls -->
+            <div class="pagination-footer">
+              <div class="page-size-selector">
+                <span class="text-muted text-small">Rows per page:</span>
+                <div class="select-wrapper select-small">
+                  <select id="page-size-select">
+                    <option value="10">10</option>
+                    <option value="25" selected>25</option>
+                    <option value="50">50</option>
+                  </select>
+                  <i data-lucide="chevron-down" class="select-arrow"></i>
+                </div>
+              </div>
+              
+              <div class="pagination-buttons">
+                <button class="btn btn-outline btn-square" id="btn-page-first" aria-label="First Page">
+                  <i data-lucide="chevrons-left"></i>
+                </button>
+                <button class="btn btn-outline btn-square" id="btn-page-prev" aria-label="Previous Page">
+                  <i data-lucide="chevron-left"></i>
+                </button>
+                <span class="pagination-info" id="pagination-info-text">Page 1 of 20</span>
+                <button class="btn btn-outline btn-square" id="btn-page-next" aria-label="Next Page">
+                  <i data-lucide="chevron-right"></i>
+                </button>
+                <button class="btn btn-outline btn-square" id="btn-page-last" aria-label="Last Page">
+                  <i data-lucide="chevrons-right"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Floating Batch Action Console -->
+          <div class="batch-action-console" id="batch-action-console">
+            <div class="batch-console-content">
+              <div class="batch-count-info">
+                <i data-lucide="check-square" class="text-primary-light" style="color: var(--primary-light);"></i>
+                <span><b id="batch-selected-count">0</b> customers selected</span>
+              </div>
+              <div class="batch-actions-list">
+                <button class="btn btn-secondary btn-icon-left" id="batch-action-contract">
+                  <i data-lucide="shield-check"></i> Enroll in Annual Plan
+                </button>
+                <button class="btn btn-secondary btn-icon-left" id="batch-action-discount">
+                  <i data-lucide="tags"></i> Apply 15% Discount
+                </button>
+                <button class="btn btn-secondary btn-icon-left" id="batch-action-tickets">
+                  <i data-lucide="smile"></i> Resolve Support Tickets
+                </button>
+              </div>
+              <button class="modal-close-btn" id="batch-console-close-btn" aria-label="Deselect All">
+                <i data-lucide="x" style="width: 18px; height: 18px;"></i>
+              </button>
+            </div>
+          </div>
+          
+        </section>
+        
+        <!-- ======================================= -->
+        <!-- RISK SIMULATOR VIEW -->
+        <!-- ======================================= -->
+        <section id="panel-simulator" class="view-panel">
+          
+          <div class="simulator-layout">
+            
+            <!-- Left Side: Inputs / Sliders -->
+            <div class="card simulator-inputs-card">
+              <div class="card-header border-bottom">
+                <h4>Predictive Risk Parameters</h4>
+                <p class="text-muted">Adjust attributes to observe the simulated effect on churn likelihood.</p>
+              </div>
+              
+              <div class="simulator-load-box">
+                <label for="simulator-search-customer">Quick Load Real Customer</label>
+                <div class="autocomplete-wrapper">
+                  <div class="input-with-icon">
+                    <i data-lucide="search"></i>
+                    <input type="text" id="simulator-search-customer" placeholder="Search customer name or ID to auto-populate...">
+                  </div>
+                  <div id="simulator-autocomplete-list" class="autocomplete-dropdown-list"></div>
+                </div>
+              </div>
+              
+              <div class="simulator-divider"></div>
+              
+              <form id="simulator-form" class="simulator-form">
+                
+                <div class="form-group">
+                  <div class="slider-header">
+                    <label for="sim-tenure">Customer Tenure (Months)</label>
+                    <span class="slider-value" id="sim-value-tenure">12</span>
+                  </div>
+                  <input type="range" id="sim-tenure" min="1" max="72" value="12" class="form-slider">
+                  <div class="slider-labels">
+                    <span>New Customer</span>
+                    <span>3 Years</span>
+                    <span>6 Years</span>
+                  </div>
+                </div>
+                
+                <div class="form-group">
+                  <div class="slider-header">
+                    <label for="sim-tickets">Support Tickets (Last 6 Months)</label>
+                    <span class="slider-value" id="sim-value-tickets">2</span>
+                  </div>
+                  <input type="range" id="sim-tickets" min="0" max="15" value="2" class="form-slider">
+                  <div class="slider-labels">
+                    <span>No Tickets</span>
+                    <span>5 Tickets</span>
+                    <span>10+ Tickets</span>
+                  </div>
+                </div>
+                
+                <div class="form-group">
+                  <div class="slider-header">
+                    <label for="sim-charges">Monthly Charge ($)</label>
+                    <span class="slider-value" id="sim-value-charges">$50</span>
+                  </div>
+                  <input type="range" id="sim-charges" min="10" max="500" value="50" class="form-slider">
+                  <div class="slider-labels">
+                    <span>Budget ($10)</span>
+                    <span>Medium ($250)</span>
+                    <span>Premium ($500)</span>
+                  </div>
+                </div>
+                
+                <div class="form-row">
+                  <div class="form-group span-6">
+                    <label for="sim-contract">Contract Type</label>
+                    <div class="select-wrapper">
+                      <select id="sim-contract">
+                        <option value="Month-to-month">Month-to-Month</option>
+                        <option value="One year">One Year</option>
+                        <option value="Two year">Two Years</option>
+                      </select>
+                      <i data-lucide="chevron-down" class="select-arrow"></i>
+                    </div>
+                  </div>
+                  
+                  <div class="form-group span-6">
+                    <label for="sim-usage" id="sim-usage-label">Active Days (per Month)</label>
+                    <div class="select-wrapper">
+                      <select id="sim-usage">
+                        <option value="low">Low Engagement</option>
+                        <option value="medium" selected>Standard Engagement</option>
+                        <option value="high">High Engagement</option>
+                      </select>
+                      <i data-lucide="chevron-down" class="select-arrow"></i>
+                    </div>
+                  </div>
+                </div>
+                
+              </form>
+            </div>
+            
+            <!-- Right Side: Risk Output (Gauge & Insights) -->
+            <div class="simulator-outputs">
+              
+              <!-- Churn Probability Gauge Card -->
+              <div class="card gauge-card flex-center">
+                <h4>Simulated Churn Likelihood</h4>
+                
+                <div class="gauge-display-container">
+                  <!-- Custom CSS-SVG Gauge -->
+                  <div class="radial-gauge-wrapper">
+                    <svg class="radial-gauge-svg" viewBox="0 0 100 50">
+                      <path class="gauge-track" d="M 10 50 A 40 40 0 0 1 90 50" fill="none" stroke-width="10" />
+                      <path class="gauge-fill" id="sim-gauge-fill" d="M 10 50 A 40 40 0 0 1 90 50" fill="none" stroke-width="10" stroke-dasharray="125.6" stroke-dashoffset="125.6" />
+                    </svg>
+                    <div class="gauge-overlay">
+                      <span class="gauge-value" id="sim-risk-value">0%</span>
+                      <span class="gauge-label" id="sim-risk-status">Low Risk</span>
+                    </div>
+                  </div>
+                </div>
+                
+                <div class="risk-meter-labels">
+                  <span class="meter-lbl-low">Low</span>
+                  <span class="meter-lbl-medium">Medium</span>
+                  <span class="meter-lbl-high">High</span>
+                </div>
+              </div>
+              
+              <!-- What-If Recommendations Sandbox -->
+              <div class="card dynamic-recommendations-card">
+                <div class="card-header border-bottom">
+                  <h4>Scenario Optimization Engine</h4>
+                  <p class="text-muted">Actionable pathways to mitigate the customer's churn risk.</p>
+                </div>
+                <div class="recommendations-box-body" id="sim-scenario-results">
+                  <!-- JS generates what-if results here -->
+                </div>
+              </div>
+              
+            </div>
+            
+          </div>
+          
+        </section>
+        
+        <!-- ======================================= -->
+        <!-- RETENTION INSIGHTS VIEW -->
+        <!-- ======================================= -->
+        <section id="panel-insights" class="view-panel">
+          
+          <!-- Financial Recovery Header Card -->
+          <div class="card financial-summary-card">
+            <div class="financial-flex">
+              <div class="financial-description">
+                <h2>Retention Recovery Plan</h2>
+                <p class="text-muted">Targeted, automated insights indicating systemic churn hot-spots in the current dataset. Execute these recommendations to safeguard company revenue.</p>
+              </div>
+              <div class="financial-metric-box">
+                <div class="financial-sub-box">
+                  <span class="kpi-label">Revenue Protected (MRR)</span>
+                  <h3 id="insights-revenue-protected">$0</h3>
+                </div>
+                <div class="financial-sub-box">
+                  <span class="kpi-label">Target Customer Base</span>
+                  <h3 id="insights-target-customers">0 Accounts</h3>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Insights Cards Grid -->
+          <div class="insights-grid" id="insights-cards-container">
+            <!-- Dynamic cards created by JS -->
+          </div>
+          
+        </section>
+        
+      </div>
+      
+    </main>
+  </div>
+
+  <!-- ======================================= -->
+  <!-- MODAL WINDOWS -->
+  <!-- ======================================= -->
+  
+  <!-- 1. Customer Details Modal -->
+  <div class="modal-overlay" id="customer-modal" role="dialog" aria-modal="true">
+    <div class="modal-container modal-medium">
+      <div class="modal-header">
+        <div>
+          <h3 id="modal-customer-name">Olivia Davis</h3>
+          <span class="text-muted" id="modal-customer-id">SaaS-1024</span>
+        </div>
+        <button class="modal-close-btn" id="modal-customer-close-btn" aria-label="Close Modal">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      
+      <div class="modal-body">
+        <div class="modal-grid">
+          
+          <!-- Key details side -->
+          <div class="modal-info-panel">
+            <div class="info-group">
+              <span class="info-lbl">Churn Risk Status</span>
+              <div class="info-val">
+                <span class="badge" id="modal-customer-risk-badge">84% Risk</span>
+                <span class="badge" id="modal-customer-churn-badge">Active</span>
+              </div>
+            </div>
+            
+            <div class="info-group-grid">
+              <div class="info-group">
+                <span class="info-lbl">Account Tenure</span>
+                <span class="info-val" id="modal-customer-tenure">14 Months</span>
+              </div>
+              <div class="info-group">
+                <span class="info-lbl">Agreement type</span>
+                <span class="info-val" id="modal-customer-contract">Month-to-month</span>
+              </div>
+              <div class="info-group">
+                <span class="info-lbl">Monthly Spend</span>
+                <span class="info-val" id="modal-customer-charges">$149.00</span>
+              </div>
+              <div class="info-group">
+                <span class="info-lbl">Total Charges</span>
+                <span class="info-val" id="modal-customer-total-charges">$2,086.00</span>
+              </div>
+            </div>
+            
+            <div class="info-group" id="modal-customer-extra-box">
+              <!-- Extra fields (e.g. Credit score, Active products, Data usage) populated here -->
+            </div>
+          </div>
+          
+          <!-- History/Interactions side -->
+          <div class="modal-history-panel">
+            <h4>Timeline of Interactions</h4>
+            <div class="timeline" id="modal-customer-timeline">
+              <!-- Dynamic timeline points -->
+            </div>
+          </div>
+          
+        </div>
+      </div>
+      
+      <div class="modal-footer">
+        <button class="btn btn-outline" id="modal-customer-cancel-btn">Close</button>
+        <button class="btn btn-primary btn-icon-left" id="modal-customer-simulate-btn">
+          <i data-lucide="gauge"></i> Open in Simulator
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. CSV Column Mapping Modal -->
+  <div class="modal-overlay" id="mapper-modal" role="dialog" aria-modal="true">
+    <div class="modal-container modal-small">
+      <div class="modal-header border-bottom">
+        <div>
+          <h3>Map CSV Columns</h3>
+          <p class="text-muted">Map your CSV columns to the ChurnInsight standard schema.</p>
+        </div>
+        <button class="modal-close-btn" id="modal-mapper-close-btn" aria-label="Close Modal">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      
+      <div class="modal-body">
+        <form id="mapper-form" class="mapper-form">
+          <div class="form-group">
+            <label for="map-customer-id">Customer ID Column <span class="required">*</span></label>
+            <div class="select-wrapper">
+              <select id="map-customer-id" required></select>
+              <i data-lucide="chevron-down" class="select-arrow"></i>
+            </div>
+          </div>
+          
+          <div class="form-group">
+            <label for="map-name">Customer Name Column <span class="required">*</span></label>
+            <div class="select-wrapper">
+              <select id="map-name" required></select>
+              <i data-lucide="chevron-down" class="select-arrow"></i>
+            </div>
+          </div>
+          
+          <div class="form-group">
+            <label for="map-tenure">Tenure (Months) Column <span class="required">*</span></label>
+            <div class="select-wrapper">
+              <select id="map-tenure" required></select>
+              <i data-lucide="chevron-down" class="select-arrow"></i>
+            </div>
+          </div>
+          
+          <div class="form-group">
+            <label for="map-contract">Contract Type Column</label>
+            <div class="select-wrapper">
+              <select id="map-contract"></select>
+              <i data-lucide="chevron-down" class="select-arrow"></i>
+            </div>
+          </div>
+          
+          <div class="form-group">
+            <label for="map-charges">Monthly Charge Column <span class="required">*</span></label>
+            <div class="select-wrapper">
+              <select id="map-charges" required></select>
+              <i data-lucide="chevron-down" class="select-arrow"></i>
+            </div>
+          </div>
+          
+          <div class="form-group">
+            <label for="map-total-charges">Total Charges Column</label>
+            <div class="select-wrapper">
+              <select id="map-total-charges"></select>
+              <i data-lucide="chevron-down" class="select-arrow"></i>
+            </div>
+          </div>
+          
+          <div class="form-group">
+            <label for="map-tickets">Support Tickets/Calls Column <span class="required">*</span></label>
+            <div class="select-wrapper">
+              <select id="map-tickets" required></select>
+              <i data-lucide="chevron-down" class="select-arrow"></i>
+            </div>
+          </div>
+          
+          <div class="form-group">
+            <label for="map-churn">Churn Status (Yes/No) Column <span class="required">*</span></label>
+            <div class="select-wrapper">
+              <select id="map-churn" required></select>
+              <i data-lucide="chevron-down" class="select-arrow"></i>
+            </div>
+          </div>
+          
+          <div class="form-group">
+            <label for="map-risk-score">Pre-calculated Risk Score Column (Optional)</label>
+            <div class="select-wrapper">
+              <select id="map-risk-score"></select>
+              <i data-lucide="chevron-down" class="select-arrow"></i>
+            </div>
+          </div>
+        </form>
+      </div>
+      
+      <div class="modal-footer border-top">
+        <button class="btn btn-outline" id="modal-mapper-cancel-btn">Cancel</button>
+        <button class="btn btn-primary" id="modal-mapper-submit-btn">Apply Data</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Core Javascript Application Modules -->
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
